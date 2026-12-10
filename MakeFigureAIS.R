@@ -55,7 +55,7 @@ PT<-function(pt) pt/ggplot2::.pt      # font size in pt -> geom_text size
 
 LabelsAIS.region<-
   c("Head","Face","Neck","Chest","Abdomen",
-    "Spine","Upper extremity","Lower extremity","Body surface")
+    "Spine","Upper extremities","Lower extremities","Body surface")
 LabelsAIS.level<-
   c("0\nNone","1\nMinor","2\nModerate","3\nSerious",
     "4\nSevere","5\nCritical","6\nMaximal")
@@ -424,6 +424,43 @@ MakeFigureAIS<-
 # showed most of their text as empty boxes. svglite writes every string as a
 # <text> element in font-family Helvetica (no embedded glyphs, no raster), so
 # Illustrator sets it in its own Helvetica. CheckFigureSVG() checks the file.
+# THE PDF IS CHECKED AGAINST THE PNG (2026-12-10). On the macOS computer the
+# cairo_pdf device now and then writes a PDF with wrong text metrics from a
+# plot whose PNG, EPS and SVG are right (multi-line labels shifted down in
+# Figure 1; the bar panels of a Figure 2-type figure collapsed to zero
+# height). The same code and data gave 1 such file in 12; the fault was not
+# traced further than the device. FigurePDFDiff() renders the PDF with
+# pdftoppm (poppler) at 72 dpi, averages it and the PNG over the same blocks
+# of about 6 x 6 points and returns the mean and the 99th percentile of the
+# absolute grey-level difference (0-1). Right files measured: mean <= 0.020,
+# 99th percentile <= 0.19; wrong files: mean >= 0.045, 99th percentile >=
+# 0.34. SaveFigureFiles() rewrites the PDF until it passes and stops if it
+# does not within PDF.MAX.TRIES; without pdftoppm it stops as well, because
+# an unchecked PDF must not be taken for a checked one.
+PDF.MAX.DIFF<-c(mean=0.03, q99=0.26)
+PDF.MAX.TRIES<-5
+FigurePDFDiff<-
+  function(pdf, png){
+    if(Sys.which("pdftoppm")==""){
+      stop("pdftoppm (poppler) not found: the PDF cannot be checked: ", pdf)}
+    .gray<-function(a){
+      if(length(dim(a))==3) a<-0.299*a[,,1]+0.587*a[,,2]+0.114*a[,,3]
+      a}
+    .block<-function(g, nr, nc){
+      .r<-cut(seq_len(nrow(g)), nr, labels=FALSE)
+      .c<-cut(seq_len(ncol(g)), nc, labels=FALSE)
+      .s<-t(rowsum(t(rowsum(g, .r)), .c))
+      .s/outer(tabulate(.r, nr), tabulate(.c, nc))}
+    .t<-tempfile()
+    on.exit(unlink(paste0(.t, ".png")))
+    system2("pdftoppm", c("-r","72","-png","-singlefile",
+                          shQuote(path.expand(pdf)), shQuote(.t)))
+    .a<-.gray(png::readPNG(paste0(.t, ".png")))
+    .b<-.gray(png::readPNG(png))
+    .nr<-nrow(.a)%/%6; .nc<-ncol(.a)%/%6
+    .d<-abs(.block(.a, .nr, .nc)-.block(.b, .nr, .nc))
+    c(mean=mean(.d), q99=unname(stats::quantile(.d, 0.99)))}
+
 SaveFigureFiles<-
   function(plot, stem, width=FIG.WIDTH, height, eps.stem=stem){
     .eps<-paste0(data.loc(), eps.stem, "_002.eps")
@@ -431,8 +468,17 @@ SaveFigureFiles<-
     if(grepl("_001\\.eps$", .eps)) stop("refusing to write a *_001.eps: ", .eps)
     ggsave(paste0(stem,".png"), plot, width=width, height=height, units="cm",
            dpi=600, bg="white", device=grDevices::png, type="cairo")
-    ggsave(paste0(stem,".pdf"), plot, width=width, height=height, units="cm",
-           bg="white", device=grDevices::cairo_pdf)
+    for(.try in seq_len(PDF.MAX.TRIES)){
+      ggsave(paste0(stem,".pdf"), plot, width=width, height=height, units="cm",
+             bg="white", device=grDevices::cairo_pdf)
+      .diff<-FigurePDFDiff(paste0(stem,".pdf"), paste0(stem,".png"))
+      .ok<-all(.diff<=PDF.MAX.DIFF)
+      message(sprintf("%s.pdf vs .png: mean %.4f, 99th percentile %.4f -> %s (try %d)",
+                      stem, .diff[["mean"]], .diff[["q99"]],
+                      if(.ok) "same picture" else "DIFFERENT, rewriting", .try))
+      if(.ok) break}
+    if(!.ok) stop("the PDF does not match the PNG after ", PDF.MAX.TRIES,
+                  " tries: ", stem, ".pdf")
     ggsave(.eps, plot, width=width, height=height, units="cm", bg="white",
            device=grDevices::cairo_ps, onefile=FALSE, fallback_resolution=600)
     ggsave(.svg, plot, width=width, height=height, units="cm", bg="white",

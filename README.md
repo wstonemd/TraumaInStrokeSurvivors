@@ -102,7 +102,9 @@ The analyses were run with R 4.6.1 (Linux) and R 4.6.2 (macOS). Main packages
 | conflicted | 1.2.0 |
 
 Used for the tables and figures on macOS only: flextable 0.10.5, officer 0.7.9,
-patchwork 1.3.2, svglite 2.2.2. The car package (outlier test in
+patchwork 1.3.2, svglite 2.2.2, png 0.1.9. The figure scripts also call
+`pdftoppm` (poppler) to check every PDF they write against the PNG of the same
+figure. The car package (outlier test in
 `PrepareDataset.R`) is also required; its version at the time of data
 preparation was not recorded.
 
