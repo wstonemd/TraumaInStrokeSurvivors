@@ -5,8 +5,9 @@
 # (no count: nobody is removed) -> excluded aged <16 (dashed branch, after
 # imputation) -> study population -> the two groups -> the weighted groups);
 # every count box gives its count twice, "JTDB2004: n = ..." and
-# "JTDB2019: n = ...". The number of imputed datasets in the MI box is read
-# from the result files (NImpute(), TablesResults.R), not typed.
+# "JTDB2019: n = ...". The MI box reads "Multiple imputation" only
+# (2026-12-14); what is done before imputation and the number of imputed
+# datasets are given in the legend of the figure.
 # Reads Results[[1]] (selection tree) and Results[[2]] (group sizes before and
 # after sIPW) from the `results` file of ResultsConfig.R; writes
 # Figure_TraumaInStroke_Tree_001.png (600 dpi) and .pdf (cairo_pdf, Helvetica
@@ -28,7 +29,6 @@ library(ggplot2)
 source("BeforeAnalysis.R")   # provides data.loc()
 source("ResultsConfig.R")
 source("MakeFigureAIS.R")    # FIG.FONT, FIG.WIDTH, SaveFigureFiles()
-source("TablesResults.R")    # NImpute(): number of imputed datasets
 LoadResults("results")       # Results[[1]], Results[[2]]
 
 fmt<-function(n){format(round(n,digits=0),big.mark=",",trim=TRUE)}
@@ -89,9 +89,7 @@ boxes<-
       paste0("Trauma and burn patients registered\n",
              "in the Japan Trauma Data Bank\n",Counts("registered"))),
     B(x.main,w.main,y.mi[1],y.mi[2],
-      paste0("Implausible or inconsistent values set to\n",
-             "missing; missing values multiply imputed\n",
-             "(",NImpute()," imputed datasets)")),
+      "Multiple imputation"),
     B(x.excl,w.excl,y.excl[1],y.excl[2],
       paste0("Excluded\nAged <16 years\n",Counts("excl.age"))),
     B(x.main,w.main,y.study[1],y.study[2],

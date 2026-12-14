@@ -5,6 +5,7 @@
 #             under the bottom panels)
 # 2026-12-10: panel letters A (before weighting) and B (after weighting)
 #             instead of the panel titles (AHA figure guidelines).
+# 2026-12-14: bar outline thin solid black (was grey70, linewidth 0.15).
 #
 # Figure 2: the distribution of the maximum AIS score in each of the nine body
 # regions, in the overall and the sIPW-weighted population, with the
@@ -243,7 +244,12 @@ FIG2.HEIGHT<-23           # cm
 FS<-list(panel=10, region=10, header=9, group=8, cor=8.5, axis=8,
          legend.title=8.5, legend.text=8)
 FillAIS<-function() stats::setNames(RColorBrewer::brewer.pal(7,"Blues"), 0:6)
-COL.OUTLINE  <-"grey70"   # thin light-grey outline of every bar segment
+# Outline of every bar segment: a thin solid black line (2026-12-14), as in
+# the hand-finished figure A.S. first showed. It was grey55 at linewidth 0.12
+# (2026-10-09) and grey70 at 0.15 (2026-11-26, FigureSpec_20261126.md item 5).
+# linewidth 0.12 is about 0.26 pt.
+COL.OUTLINE  <-"black"
+LWD.OUTLINE  <-0.12
 COL.CONNECTOR<-"grey15"   # dotted connectors between the two bars
 
 # Cumulative percentages of one stacked bar at 0, after each AIS level 0-5,
@@ -337,7 +343,8 @@ MakeFigureAIS<-
       geom_rect(data=.seg,
                 aes(xmin=xmin,xmax=xmax,ymin=ymin,ymax=ymax,
                     fill=factor(AIS,levels=0:6)),
-                colour=COL.OUTLINE, linewidth=0.15)+
+                colour=COL.OUTLINE, linewidth=LWD.OUTLINE, linetype="solid",
+                linejoin="mitre")+
       geom_text(data=.grp, aes(x=x,y=y,label=label), hjust=1,
                 size=PT(FS$group), lineheight=0.9, family=FIG.FONT)+
       geom_text(data=.reg, aes(x=x,y=y,label=label), hjust=0,
@@ -430,15 +437,19 @@ MakeFigureAIS<-
 # Figure 1; the bar panels of a Figure 2-type figure collapsed to zero
 # height). The same code and data gave 1 such file in 12; the fault was not
 # traced further than the device. FigurePDFDiff() renders the PDF with
-# pdftoppm (poppler) at 72 dpi, averages it and the PNG over the same blocks
-# of about 6 x 6 points and returns the mean and the 99th percentile of the
-# absolute grey-level difference (0-1). Right files measured: mean <= 0.020,
-# 99th percentile <= 0.19; wrong files: mean >= 0.045, 99th percentile >=
-# 0.34. SaveFigureFiles() rewrites the PDF until it passes and stops if it
+# pdftoppm (poppler) at PDF.CHECK.DPI, averages it and the PNG over the same
+# blocks of about 6 x 6 points and returns the mean and the 99th percentile
+# of the absolute grey-level difference (0-1). The rendering is at 300 dpi
+# since 2026-12-14: at 72 dpi poppler draws a hairline one pixel (1 pt) wide,
+# and the thin black bar outlines then made a right PDF differ from its PNG
+# (mean 0.038). At 300 dpi right files measured: mean <= 0.014, 99th
+# percentile <= 0.16; the wrong file: mean 0.054, 99th percentile 0.38.
+# SaveFigureFiles() rewrites the PDF until it passes and stops if it
 # does not within PDF.MAX.TRIES; without pdftoppm it stops as well, because
 # an unchecked PDF must not be taken for a checked one.
 PDF.MAX.DIFF<-c(mean=0.03, q99=0.26)
 PDF.MAX.TRIES<-5
+PDF.CHECK.DPI<-300
 FigurePDFDiff<-
   function(pdf, png){
     if(Sys.which("pdftoppm")==""){
@@ -453,11 +464,12 @@ FigurePDFDiff<-
       .s/outer(tabulate(.r, nr), tabulate(.c, nc))}
     .t<-tempfile()
     on.exit(unlink(paste0(.t, ".png")))
-    system2("pdftoppm", c("-r","72","-png","-singlefile",
+    system2("pdftoppm", c("-r",PDF.CHECK.DPI,"-png","-singlefile",
                           shQuote(path.expand(pdf)), shQuote(.t)))
     .a<-.gray(png::readPNG(paste0(.t, ".png")))
     .b<-.gray(png::readPNG(png))
-    .nr<-nrow(.a)%/%6; .nc<-ncol(.a)%/%6
+    .nr<-round(nrow(.a)/PDF.CHECK.DPI*72/6)   # blocks of about 6 x 6 points
+    .nc<-round(ncol(.a)/PDF.CHECK.DPI*72/6)
     .d<-abs(.block(.a, .nr, .nc)-.block(.b, .nr, .nc))
     c(mean=mean(.d), q99=unname(stats::quantile(.d, 0.99)))}
 
