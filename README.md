@@ -108,6 +108,10 @@ figure. The car package (outlier test in
 `PrepareDataset.R`) is also required; its version at the time of data
 preparation was not recorded.
 
+## License
+
+The code is released under the MIT License (see `LICENSE`).
+
 ## Contact
 
 Atsushi Shiraishi, MD, PhD
