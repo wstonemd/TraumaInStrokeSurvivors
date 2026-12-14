@@ -6,6 +6,9 @@
 # 2026-12-10: panel letters A (before weighting) and B (after weighting)
 #             instead of the panel titles (AHA figure guidelines).
 # 2026-12-14: bar outline thin solid black (was grey70, linewidth 0.15).
+# 2026-12-15: the bar lines are drawn once each: fills without outline, one
+#             frame per bar, one vertical line per boundary between segments
+#             (0.2 pt); legend keys the same; connectors finely dashed.
 #
 # Figure 2: the distribution of the maximum AIS score in each of the nine body
 # regions, in the overall and the sIPW-weighted population, with the
@@ -244,13 +247,41 @@ FIG2.HEIGHT<-23           # cm
 FS<-list(panel=10, region=10, header=9, group=8, cor=8.5, axis=8,
          legend.title=8.5, legend.text=8)
 FillAIS<-function() stats::setNames(RColorBrewer::brewer.pal(7,"Blues"), 0:6)
-# Outline of every bar segment: a thin solid black line (2026-12-14), as in
-# the hand-finished figure A.S. first showed. It was grey55 at linewidth 0.12
-# (2026-10-09) and grey70 at 0.15 (2026-11-26, FigureSpec_20261126.md item 5).
-# linewidth 0.12 is about 0.26 pt.
-COL.OUTLINE  <-"black"
-LWD.OUTLINE  <-0.12
-COL.CONNECTOR<-"grey15"   # dotted connectors between the two bars
+# LINES OF THE BARS (2026-12-15). The segments are filled WITHOUT an outline.
+# On top of the fills each bar gets one frame (a rectangle around the whole
+# bar) and one vertical line at each boundary between two segments, so a
+# boundary is one line, not the two edges of two neighbouring rectangles.
+# (Outlining every segment, as before, put two lines side by side at each
+# boundary and made the narrow segments at the right end of the Neck and Body
+# surface bars look like a black block.) Frame and boundary lines are solid
+# black and LWD.OUTLINE.PT wide. History of the outline: grey55 at linewidth
+# 0.12 (2026-10-09), grey70 at 0.15 (2026-11-26, FigureSpec_20261126.md item
+# 5), black at 0.12 = 0.26 pt around every segment (2026-12-14).
+# A ggplot linewidth of 1 is 96/72 * .pt = 2.13 pt; LWD() converts from pt.
+LWD<-function(pt) pt/(ggplot2::.pt*72.27/96)
+COL.OUTLINE   <-"black"
+LWD.OUTLINE.PT<-0.2
+LWD.OUTLINE   <-LWD(LWD.OUTLINE.PT)
+# Connectors between the two bars of a region: finely dashed, the same width
+# as the outline. An R linetype string counts in line widths, but for lines
+# thinner than lwd 1 the devices count as if the width were lwd 1: "11" is
+# 0.75 pt of line and 0.75 pt of gap in the PNG, PDF and EPS (cairo) and 1 pt
+# and 1 pt in the SVG (svglite) -- read from the written files. The dotted
+# line used before ("13": gaps of 2.25 pt) could not be read as a line.
+COL.CONNECTOR<-"black"
+LTY.CONNECTOR<-"11"
+
+# Legend key drawn like the bars: the fill, and a frame on the edge of the
+# key cell itself (not inset, as ggplot's own key is). The keys touch
+# (legend.key.spacing.x = 0), so the right edge of one key and the left edge
+# of the next are the same line, and the strip of keys shows one frame and
+# one line per boundary.
+DrawKeyFullRect<-
+  function(data, params, size){
+    grid::rectGrob(
+      gp=grid::gpar(fill=data$fill, col=COL.OUTLINE,
+                    lwd=LWD.OUTLINE*ggplot2::.pt, lty="solid",
+                    linejoin="mitre", lineend="butt"))}
 
 # Cumulative percentages of one stacked bar at 0, after each AIS level 0-5,
 # and at 100. Levels absent from the bar count as 0%, so both bars of a
@@ -300,7 +331,22 @@ MakeFigureAIS<-
                  ymin=sapply(.d$CM_Stroke,function(.s) .ybar(.s)[1]),
                  ymax=sapply(.d$CM_Stroke,function(.s) .ybar(.s)[2]))}))
 
-    # --- dotted connectors at every shared boundary, incl. 0 and 100 -----
+    # --- lines of the bars: one frame per bar, one line per boundary ------
+    # A boundary is the right end of a segment that is not the right end of
+    # the bar; segments of zero width share their boundary with a neighbour,
+    # and unique() keeps it once.
+    .frame<-do.call(rbind, lapply(names(.panels), function(.pn){
+      .x<-.panels[[.pn]]$x
+      rbind(data.frame(region=.regions, xmin=.x[1], xmax=.x[2],
+                       ymin=Y.CONTROL[1], ymax=Y.CONTROL[2]),
+            data.frame(region=.regions, xmin=.x[1], xmax=.x[2],
+                       ymin=Y.STROKE[1], ymax=Y.STROKE[2]))}))
+    .bnd<-unique(data.frame(region=.seg$region, x=round(.seg$xmax,6),
+                            ymin=.seg$ymin, ymax=.seg$ymax))
+    .ends<-round(c(X.A,X.B),6)
+    .bnd<-.bnd[!(.bnd$x %in% .ends),]
+
+    # --- dashed connectors at every shared boundary, incl. 0 and 100 -----
     .con<-do.call(rbind, lapply(names(.panels), function(.pn){
       .x<-.panels[[.pn]]$x; .w<-diff(.x)
       do.call(rbind, lapply(.regions, function(.r){
@@ -339,12 +385,19 @@ MakeFigureAIS<-
       geom_segment(data=.axis, aes(x=x,xend=xend,y=0,yend=0),
                    linewidth=0.2, colour="black", lineend="butt")+
       geom_segment(data=.con, aes(x=x,xend=xend,y=y,yend=yend),
-                   linetype="dotted", linewidth=0.18, colour=COL.CONNECTOR)+
+                   linetype=LTY.CONNECTOR, linewidth=LWD.OUTLINE,
+                   colour=COL.CONNECTOR, lineend="butt")+
       geom_rect(data=.seg,
                 aes(xmin=xmin,xmax=xmax,ymin=ymin,ymax=ymax,
                     fill=factor(AIS,levels=0:6)),
-                colour=COL.OUTLINE, linewidth=LWD.OUTLINE, linetype="solid",
-                linejoin="mitre")+
+                colour=NA, key_glyph=DrawKeyFullRect)+
+      geom_segment(data=.bnd, aes(x=x,xend=x,y=ymin,yend=ymax),
+                   colour=COL.OUTLINE, linewidth=LWD.OUTLINE,
+                   linetype="solid", lineend="butt")+
+      geom_rect(data=.frame,
+                aes(xmin=xmin,xmax=xmax,ymin=ymin,ymax=ymax),
+                fill=NA, colour=COL.OUTLINE, linewidth=LWD.OUTLINE,
+                linetype="solid", linejoin="mitre")+
       geom_text(data=.grp, aes(x=x,y=y,label=label), hjust=1,
                 size=PT(FS$group), lineheight=0.9, family=FIG.FONT)+
       geom_text(data=.reg, aes(x=x,y=y,label=label), hjust=0,
