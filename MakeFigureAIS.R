@@ -6,7 +6,7 @@
 # 2026-12-10: panel letters A (before weighting) and B (after weighting)
 #             instead of the panel titles (AHA figure guidelines).
 # 2026-12-14: bar outline thin solid black (was grey70, linewidth 0.15).
-# 2026-12-15: the bar lines are drawn once each: fills without outline, one
+# 2026-12-14b: the bar lines are drawn once each: fills without outline, one
 #             frame per bar, one vertical line per boundary between segments
 #             (0.2 pt); legend keys the same; connectors finely dashed.
 #
@@ -247,7 +247,7 @@ FIG2.HEIGHT<-23           # cm
 FS<-list(panel=10, region=10, header=9, group=8, cor=8.5, axis=8,
          legend.title=8.5, legend.text=8)
 FillAIS<-function() stats::setNames(RColorBrewer::brewer.pal(7,"Blues"), 0:6)
-# LINES OF THE BARS (2026-12-15). The segments are filled WITHOUT an outline.
+# LINES OF THE BARS (2026-12-14, second change). The segments are filled WITHOUT an outline.
 # On top of the fills each bar gets one frame (a rectangle around the whole
 # bar) and one vertical line at each boundary between two segments, so a
 # boundary is one line, not the two edges of two neighbouring rectangles.
