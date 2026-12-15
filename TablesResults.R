@@ -198,6 +198,8 @@ DisplayLabel<-
     .l<-gsub("Body temperature, Celsius", "Body temperature, \u00b0C", .l, fixed=TRUE)
     .l<-gsub("Respiratory rate, /minute", "Respiratory rate, /min", .l, fixed=TRUE)
     .l<-gsub("Glasgow coma scale", "Glasgow Coma Scale", .l, fixed=TRUE)
+    # TIS-MS-POLISH-20261215-B: the row is the score ("Glasgow Coma Scale score").
+    .l<-sub("Glasgow Coma Scale$", "Glasgow Coma Scale score", .l)
     .l<-gsub("hospital free days", "hospital-free days", .l, fixed=TRUE)
     # J4-6 (TIS-MS-PROOF1-20261209-B): one term, "in-hospital mortality".
     .l<-sub("^Hospital mortality", "In-hospital mortality", .l)
