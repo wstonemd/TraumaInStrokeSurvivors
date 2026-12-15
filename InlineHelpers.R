@@ -77,6 +77,14 @@ res.pct<-
     .r<-RD[RD$era=="pooled"&RD$variable==v,]
     stopifnot(nrow(.r)==1)
     sub(".*\\((.*)\\)$","\\1",.r[[paste0("stat.",arm)]])}
+# Unadjusted mean of a continuous variable, both datasets combined, as printed
+# in Tables 3 and 4 ("mean (SD)": the part before the bracket). arm "stroke"
+# or "control". (TIS-MS-POLISH-20261215-A)
+res.mean<-
+  function(v,arm){
+    .r<-RD[RD$era=="pooled"&RD$variable==v,]
+    stopifnot(nrow(.r)==1, .r$vartype=="continuous")
+    trimws(sub(" *\\(.*$","",.r[[paste0("stat.",arm)]]))}
 
 ###############################################################################
 # Exploratory analyses: expl.*
@@ -184,6 +192,23 @@ proof.nhosp<-
 proof.ncov<-
   function(era){
     as.character(ProofRow("CovariateCounts",era=era)$n.comorbidity)}
+
+###############################################################################
+# Whole study population (abstract): demo.*
+###############################################################################
+# TIS-MS-POLISH-20261215-A. Mean age (years, 0 decimals) and percentage of
+# women (1 decimal, no "%" sign) in the whole study population, averaged
+# across the imputed datasets. era "pooled" (both datasets together, the
+# default), "1" or "2". From the `abstractnum` file (BuildAbstractCounts.R;
+# counts and means only).
+DemoRow<-
+  function(era){
+    .d<-get("StudyDemographics",envir=LoadResultFile("abstractnum"))
+    .r<-.d[as.character(.d$era)==as.character(era),]
+    stopifnot(nrow(.r)==1)
+    .r}
+demo.meanage<-function(era="pooled") foround(DemoRow(era)$mean.age,0)
+demo.pctwomen<-function(era="pooled") foround(DemoRow(era)$pct.female,1)
 
 # No P-value helper: no P values are reported in any table or text
 # (decision 2026-11-24). expl.p() was removed.

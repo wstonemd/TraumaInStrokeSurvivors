@@ -57,7 +57,11 @@ ResultsFiles<-
     # (the "b" file, TIS-MS-PROOF2-20261209-A, adds the latter), hospitals of the
     # study population, comorbidity covariate counts; BuildProofCounts.R, no
     # model fitted
-    proofnum="ProofCounts20261209b.RData")
+    proofnum="ProofCounts20261209b.RData",
+    # mean age and percentage of women in the whole study population, per
+    # dataset and both together (abstract; TIS-MS-POLISH-20261215-A);
+    # BuildAbstractCounts.R, no model fitted
+    abstractnum="AbstractCounts20261215.RData")
 
 # Package-version records written by RecordVersions.R (plain text, relative
 # to data.loc()), read by the Software subsection of the Supplemental Methods
@@ -81,7 +85,8 @@ ResultsExpectedObjects<-
        descnum=c("DescContinuous","AgeCover","DescDigitsMeta"),
        proofnum=c("AntithrombByExposure","FemurProximal","AIS3Registered",
                   "ISS9Registered",
-                  "StudyHospitals","CovariateCounts","ProofCountsMeta"))
+                  "StudyHospitals","CovariateCounts","ProofCountsMeta"),
+       abstractnum=c("StudyDemographics","AbstractCountsMeta"))
 # Slots each Expl<E> object must carry for the helpers and tables.
 ResultsExpectedSlots<-
   list(pe.E1=c("era","pooled"),

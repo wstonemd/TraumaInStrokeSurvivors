@@ -174,10 +174,16 @@ ExplNotes<-
     c("Exploratory analysis, not planned before the data were analyzed.",
       if(msm){
         paste("Estimates are from the marginal structural model, with 95%",
-              "confidence intervals from the facility-cluster bootstrap.")
+              "confidence intervals from the facility-cluster bootstrap in",
+              "brackets.")
+      }else if(variant=="E1"){
+        # Table S11 has no column headed "Adjusted": every column is one.
+        paste("Estimates are doubly robust estimates, with 95% confidence",
+              "intervals from the facility-cluster bootstrap in brackets.")
       }else{
-        paste("Adjusted estimates are doubly robust estimates, with 95%",
-              "confidence intervals from the facility-cluster bootstrap.")},
+        paste("Adjusted columns show doubly robust estimates, with 95%",
+              "confidence intervals from the facility-cluster bootstrap in",
+              "brackets.")},
       if(!msm&&any(c("RR","cOR") %in% abbrev)){
         "Ratio estimates are conditional on the covariates and the treating hospital."
       }else{NULL},

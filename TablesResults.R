@@ -352,32 +352,40 @@ MakeResultTable<-
                 if(.has.bin&&.has.cont){"n (%) or mean (SD)"}else if(.has.bin){
                   "n (%)"}else{"mean (SD)"}),
         if(identical(era,"pooled")){
-          paste("Adjusted estimates are doubly robust estimates combined across",
+          paste("Adjusted columns show doubly robust estimates combined across",
                 "the two datasets, with 95% confidence intervals from the",
-                "facility-cluster bootstrap.")
+                "facility-cluster bootstrap in brackets.")
         }else{
-          paste("Adjusted estimates are doubly robust estimates, with 95%",
-                "confidence intervals from the facility-cluster bootstrap.")},
+          paste("Adjusted columns show doubly robust estimates, with 95%",
+                "confidence intervals from the facility-cluster bootstrap in",
+                "brackets.")},
         if(.all.cont){NULL}else{
           "Ratio estimates are conditional on the covariates and the treating hospital."},
-        # Pooled NE cells, named from their status: "not estimable (era k not
-        # estimable)" -> the dataset that failed.
-        if(.has.ne&&identical(era,"pooled")){
-          .nr<-.rt[grepl("^not estimable \\(era [12] not estimable\\)$",.rt$status),]
-          if(nrow(.nr)==0){NULL}else{
-            sprintf("The %s for %s was not estimable in the %s dataset and therefore in the combined estimate.",
-                    ifelse(.nr$rung==RUNG.RR,"risk ratio","risk difference"),
-                    tolower(DisplayLabel(.nr$label)),
-                    c("1"="JTDB2004","2"="JTDB2019")[
-                      sub("^not estimable \\(era ([12]).*$","\\1",.nr$status)])}
-        }else{NULL},
         # What the difference column holds (the column names are not
         # abbreviated, so the units are stated in a sentence).
         if(.has.bin&&.has.cont){NOTE.DIFF}else if(.has.bin){NOTE.RD}else{NULL},
-        # One abbreviation line, only the abbreviations the table uses.
-        AbbrevLine(c(
-          if(.has.ne) sprintf("NE, not estimable (fewer than %.0f%% of bootstrap replicates converged)",
-                              100*ResultTablesMeta$success.threshold))))
+        # NE. In a combined table whose NE cells all come from one dataset
+        # that failed (status "not estimable (era k not estimable)"), ONE
+        # sentence names the variable, the rule and the dataset
+        # (TIS-MS-POLISH-20261215-A; it replaces a sentence on the cell plus
+        # the abbreviation line). Otherwise the abbreviation line alone.
+        if(.has.ne){
+          .nr<-if(identical(era,"pooled")){
+            .rt[grepl("^not estimable \\(era [12] not estimable\\)$",.rt$status),]
+          }else{.rt[0,]}
+          if(nrow(.nr)>0&&nrow(.nr)==sum(!.rt$estimable,na.rm=TRUE)){
+            sprintf(paste("NE, not estimable: for %s, fewer than %.0f%% of the",
+                          "bootstrap replicates converged in the %s dataset, so",
+                          "no combined %s is given."),
+                    tolower(DisplayLabel(.nr$label)),
+                    100*ResultTablesMeta$success.threshold,
+                    c("1"="JTDB2004","2"="JTDB2019")[
+                      sub("^not estimable \\(era ([12]).*$","\\1",.nr$status)],
+                    ifelse(.nr$rung==RUNG.RR,"risk ratio","risk difference"))
+          }else{
+            AbbrevLine(sprintf("NE, not estimable (fewer than %.0f%% of bootstrap replicates converged)",
+                               100*ResultTablesMeta$success.threshold))}
+        }else{NULL})
     for(.s in .notes){
       .ht<-huxtable::add_footnote(.ht, .s, border=0)}
     attr(.ht,"notes")<-
@@ -532,7 +540,7 @@ MakeSensTable<-
     .notes<-
       c(paste("Adjusted doubly robust estimates combined across the two",
               "datasets, with 95% confidence intervals from the facility-cluster",
-              "bootstrap. Dataset-specific estimates are not shown."),
+              "bootstrap in brackets. Dataset-specific estimates are not shown."),
         paste("Primary, the main analysis. Truncated, the same analysis with the",
               "stabilized weights truncated at the 1st and 99th percentiles",
               "within each exposure group."),

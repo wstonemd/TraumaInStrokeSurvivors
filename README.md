@@ -62,8 +62,9 @@ take hours to weeks on a multi-core computer.
    - `BuildResultTables.R` - main results
    - `BuildSensTables.R` - weight-truncation sensitivity analysis
    - `BuildExplTables.R` - exploratory analyses
-   - `BuildDescDigits.R`, `BuildProofCounts.R`, `MakeTableMortalityRule.R` -
-     descriptive values and counts quoted in the text
+   - `BuildDescDigits.R`, `BuildProofCounts.R`, `BuildAbstractCounts.R`,
+     `MakeTableMortalityRule.R` - descriptive values and counts quoted in the
+     text
 7. Tables and figures of the manuscript
    - `ResultsConfig.R` - names of the result files; loader with checks
    - `InlineHelpers.R` - numbers quoted in the text
